@@ -19,10 +19,6 @@ import io.github.springwolf.asyncapi.v3.model.schema.SchemaObject;
 import io.github.springwolf.asyncapi.v3.model.schema.SchemaReference;
 import io.github.springwolf.core.configuration.docket.AsyncApiGroup;
 import io.swagger.v3.oas.models.media.Schema;
-import lombok.AllArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.tuple.Pair;
-
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +26,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.tuple.Pair;
 
 @AllArgsConstructor
 public class GroupingService {
@@ -226,7 +225,7 @@ public class GroupingService {
                 return findUnmarkedNestedSchemasForAsyncAPISchema(markingContext, schemaObject);
             }
             if ((schemaFormat.startsWith(SchemaFormat.OPENAPI_V3.toString())
-                            || schemaFormat.startsWith(SchemaFormat.OPENAPI_V3_1.toString()))
+                    || schemaFormat.startsWith(SchemaFormat.OPENAPI_V3_1.toString()))
                     && multiFormatSchema.getSchema() instanceof Schema openapiSchema) {
                 return findUnmarkedNestedSchemasForOpenAPISchema(markingContext, openapiSchema);
             }
@@ -251,7 +250,20 @@ public class GroupingService {
         if (schema.getProperties() != null) {
             propertySchemas = schema.getProperties().values().stream()
                     .filter(el -> el instanceof ComponentSchema)
-                    .map(el -> (ComponentSchema) el);
+                    .map(el -> (ComponentSchema) el)
+                    .flatMap(el -> {
+                        Stream.Builder<ComponentSchema> builder = Stream.builder();
+                        builder.add(el);
+
+                        if (el.getSchema() != null) {
+                            ComponentSchema items = el.getSchema().getItems();
+                            if (items != null) {
+                                builder.add(items);
+                            }
+                        }
+
+                        return builder.build();
+                    });
         } else {
             propertySchemas = Stream.empty();
         }
